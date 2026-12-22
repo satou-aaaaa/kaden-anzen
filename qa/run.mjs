@@ -70,6 +70,20 @@ const FLAG = /寝|車|ダッシュボード|直射日光|こたつ|ボタン電�
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-11-17 に作ったもの）
   const P0 = G.make(G.dailyTags("2026-11-17")[0]);
   check("第1回（2026-11-17）の1問目が作ったときのまま（並べ替え・削除で過去の日の問題を変えない）", `${P0.kind}:${P0.v}` === PIN, `${P0.kind}:${P0.v}`);
+  // 長さで当たらない：正解だけがいちばん長い問題が、全体で4割以下・どの種類でも7割以下（shared-workflows scripts/game-fun.mjs の目安。2026-12-22 場面の問題 63%・全体 40%）
+  {
+    let all = 0, long = 0; const worst = [];
+    for (const k of G.KINDS) {
+      let n = 0, l = 0;
+      for (let i = 0; i < 60; i++) {
+        const P = G.make(`${k.id}|len:${i}`), at = P.opts.indexOf(P.ans);
+        if (at < 0 || P.opts.length < 3) continue;
+        n++; if (P.opts.every((o, j) => j === at || o.length < P.ans.length)) l++;
+      }
+      all += n; long += l; if (n && l / n > 0.7) worst.push(`${k.id} ${l}/${n}`);
+    }
+    check("正解だけがいちばん長い問題が、全体で4割以下・どの種類でも7割以下（長さで当たらない）", all > 0 && long / all <= 0.4 && worst.length === 0, `${long}/${all} ${worst.slice(0, 5).join(",")}`);
+  }
 }
 
 // ---- 2. ファイルの中身 ----
